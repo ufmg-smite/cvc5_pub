@@ -193,8 +193,8 @@ std::vector<CACInterval> CDCAC::getUnsatIntervals(std::size_t cur_variable)
     }
     else
     {
-      std::vector<poly::Value> roots;
-      intervals = poly::infeasible_regions(p, d_assignment, sc, roots);
+      std::vector<poly::Value> roots = poly::isolate_real_roots(p, d_assignment);
+      intervals = poly::infeasible_regions(p, d_assignment, sc);
       if (isProofEnabled() && d_isUniv && !d_univCovered)
       {
         d_proof->addUnivRoots(roots, q);

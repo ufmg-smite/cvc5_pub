@@ -47,6 +47,49 @@ poly::Polynomial orientLikeConstraint(const Node& n, const poly::Polynomial& p)
   return flipped ? -p : p;
 }
 
+void removeContent(poly::UPolynomial& p)
+{
+  if (!poly::is_zero(p))
+  {
+    p = poly::div_exact(p, poly::abs(poly::content(p)));
+  }
+}
+
+std::vector<poly::UPolynomial> signedRemainderSequence(
+    const poly::UPolynomial& f, const poly::UPolynomial& g)
+{
+  std::vector<poly::UPolynomial> seq{f, g};
+  removeContent(seq[0]);
+  removeContent(seq[1]);
+  while (poly::degree(seq.back()) > 0)
+  {
+    const poly::UPolynomial& a = seq[seq.size() - 2];
+    const poly::UPolynomial& b = seq[seq.size() - 1];
+    poly::UPolynomial r;
+    if (poly::degree(a) < poly::degree(b))
+    {
+      r = -a;
+    }
+    else
+    {
+      // lc(b)^(deg a - deg b + 1) * a = q * b + r
+      r = poly::div_rem_pseudo(a, b).second;
+      bool oddPower = (poly::degree(a) - poly::degree(b)) % 2 == 0;
+      if (!oddPower || poly::sgn(poly::leading_coefficient(b)) > 0)
+      {
+        r = -r;
+      }
+      removeContent(r);
+    }
+    seq.push_back(std::move(r));
+  }
+  if (poly::is_zero(seq.back()))
+  {
+    seq.pop_back();
+  }
+  return seq;
+}
+
 // The Sturm-Tarski sequence of (q, p), with q the defining polynomial of the
 // value v, whose node is vn: its Tarski query on the isolating interval of v
 // is sign(p(v)), as v is the only root of q there. Empty if v is not an
@@ -64,7 +107,7 @@ Node sturmTarskiNode(NodeManager* nm,
   poly::UPolynomial q =
       poly::get_defining_polynomial(poly::as_algebraic_number(v));
   return nl::as_cvc_remainder_sequence(
-      poly::signed_remainder_sequence(q, poly::derivative(q) * p), var);
+      signedRemainderSequence(q, poly::derivative(q) * p), var);
 }
 
 namespace {
